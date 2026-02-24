@@ -76,6 +76,7 @@ img{
     <h3>Novo Comprovante</h3>
     <input type="text" id="categoria" placeholder="Categoria">
     <input type="number" id="valor" placeholder="Valor">
+    <input type="file" id="imagemInput" accept="image/*">
     <button onclick="adicionarComprovante()">Adicionar</button>
 
     <h3>Meus Comprovantes</h3>
@@ -91,12 +92,12 @@ img{
 
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyCSf-sCQI3Ez16zjfdhj3OV3t7mGe6gDEY",
-  authDomain: "comprovantes-familia-43247.firebaseapp.com",
-  projectId: "comprovantes-familia-43247",
-  storageBucket: "comprovantes-familia-43247.firebasestorage.app",
-  messagingSenderId: "3476121387",
-  appId: "1:3476121387:web:9b10f843e9e87d9f9a476e"
+  apiKey: "SUA_API_KEY",
+  authDomain: "SEU_AUTH_DOMAIN",
+  projectId: "SEU_PROJECT_ID",
+  storageBucket: "SEU_BUCKET_CORRETO.appspot.com",
+  messagingSenderId: "SEU_SENDER_ID",
+  appId: "SEU_APP_ID"
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -104,11 +105,14 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
+/* ===== AUTH ===== */
+
 function registrar(){
-    const email = document.getElementById("email").value;
+    const email = email.value;
     const senha = document.getElementById("senha").value;
 
     auth.createUserWithEmailAndPassword(email, senha)
+    .then(()=>alert("Conta criada com sucesso!"))
     .catch(error => alert(error.message));
 }
 
@@ -126,47 +130,78 @@ function logout(){
 
 auth.onAuthStateChanged(user => {
     if(user){
-        document.getElementById("loginDiv").classList.add("hidden");
-        document.getElementById("sistema").classList.remove("hidden");
+        loginDiv.classList.add("hidden");
+        sistema.classList.remove("hidden");
         carregarComprovantes(user.uid);
     }else{
-        document.getElementById("loginDiv").classList.remove("hidden");
-        document.getElementById("sistema").classList.add("hidden");
+        loginDiv.classList.remove("hidden");
+        sistema.classList.add("hidden");
     }
 });
+
+/* ===== COMPRESSÃO DE IMAGEM ===== */
+
+function comprimirImagem(file, callback){
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        const img = new Image();
+        img.src = e.target.result;
+
+        img.onload = function(){
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+
+            const maxWidth = 800;
+            const scale = maxWidth / img.width;
+
+            canvas.width = maxWidth;
+            canvas.height = img.height * scale;
+
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const base64 = canvas.toDataURL("image/jpeg", 0.7);
+            callback(base64);
+        }
+    }
+
+    reader.readAsDataURL(file);
+}
+
+/* ===== ADICIONAR ===== */
 
 function adicionarComprovante(){
     const user = auth.currentUser;
     const categoria = document.getElementById("categoria").value;
     const valor = document.getElementById("valor").value;
+    const file = document.getElementById("imagemInput").files[0];
 
-    if(!categoria || !valor) return alert("Preencha tudo");
+    if(!categoria || !valor || !file)
+        return alert("Preencha todos os campos");
 
-    const input = document.createElement("input");
-    input.type="file";
-    input.accept="image/*";
+    comprimirImagem(file, function(base64){
 
-    input.onchange = function(){
-        const file = input.files[0];
-        const reader = new FileReader();
+        db.collection("comprovantes").add({
+            uid: user.uid,
+            categoria: categoria,
+            valor: parseFloat(valor),
+            imagem: base64,
+            data: firebase.firestore.FieldValue.serverTimestamp()
+        })
+        .then(()=>{
+            alert("Comprovante salvo!");
+            document.getElementById("categoria").value="";
+            document.getElementById("valor").value="";
+            document.getElementById("imagemInput").value="";
+        })
+        .catch(error=>{
+            alert("Erro: " + error.message);
+        });
 
-        reader.onload = function(e){
-
-            db.collection("comprovantes").add({
-                uid: user.uid,
-                categoria: categoria,
-                valor: parseFloat(valor),
-                imagem: e.target.result,
-                data: new Date()
-            });
-
-        }
-
-        reader.readAsDataURL(file);
-    }
-
-    input.click();
+    });
 }
+
+/* ===== LISTAR ===== */
 
 function carregarComprovantes(uid){
 
@@ -188,11 +223,15 @@ function carregarComprovantes(uid){
             const div = document.createElement("div");
             div.className="card";
 
+            const dataFormatada = item.data 
+                ? item.data.toDate().toLocaleString()
+                : "Carregando...";
+
             div.innerHTML=`
                 <h4>${item.categoria}</h4>
-                <p>R$ ${item.valor.toFixed(2)}</p>
+                <p><strong>R$ ${item.valor.toFixed(2)}</strong></p>
                 <img src="${item.imagem}">
-                <p>${item.data.toDate().toLocaleString()}</p>
+                <p>${dataFormatada}</p>
             `;
 
             lista.appendChild(div);
