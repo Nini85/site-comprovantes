@@ -3,173 +3,163 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Registro de Comprovantes</title>
+<title>Comprovantes Família</title>
 
 <style>
-:root{
-    --cor-primaria:#2563eb;
-    --cor-secundaria:#1e40af;
-    --cor-fundo:#f1f5f9;
-    --cor-card:#ffffff;
-}
-
 body{
+    font-family: Arial, sans-serif;
+    background:#f1f5f9;
     margin:0;
-    font-family: 'Segoe UI', sans-serif;
-    background:var(--cor-fundo);
-    color:#333;
 }
-
 header{
-    background:var(--cor-primaria);
+    background:#2563eb;
     color:white;
-    padding:20px;
+    padding:15px;
     text-align:center;
-    font-size:22px;
-    font-weight:bold;
-    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    font-size:20px;
 }
-
 .container{
     padding:20px;
-    max-width:1000px;
+    max-width:900px;
     margin:auto;
 }
-
-input{
-    padding:10px;
-    border-radius:8px;
-    border:1px solid #ccc;
-    width:250px;
-}
-
-button{
-    padding:10px 15px;
-    border:none;
-    border-radius:8px;
-    cursor:pointer;
-    transition:0.2s;
-}
-
-.btn-primario{
-    background:var(--cor-primaria);
-    color:white;
-}
-
-.btn-primario:hover{
-    background:var(--cor-secundaria);
-}
-
-.btn-download{
-    background:#16a34a;
-    color:white;
-    margin-top:5px;
-}
-
-.btn-excluir{
-    background:#dc2626;
-    color:white;
-    margin-top:5px;
-}
-
-.categoria{
-    margin-top:30px;
-    padding:20px;
-    background:var(--cor-card);
-    border-radius:12px;
-    box-shadow:0 4px 10px rgba(0,0,0,0.08);
-}
-
-.mes{
-    margin-top:20px;
-}
-
 .card{
-    margin-top:10px;
+    background:white;
     padding:15px;
     border-radius:10px;
-    background:#f8fafc;
-    box-shadow:0 2px 5px rgba(0,0,0,0.05);
-    transition:0.3s;
+    margin-top:10px;
+    box-shadow:0 3px 8px rgba(0,0,0,0.1);
 }
-
-.card:hover{
-    transform:scale(1.02);
+button{
+    padding:8px 12px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    background:#2563eb;
+    color:white;
 }
-
+input{
+    padding:8px;
+    margin:5px 0;
+    width:100%;
+}
+.hidden{
+    display:none;
+}
 img{
     max-width:200px;
     border-radius:8px;
-    display:block;
-    margin-bottom:8px;
-}
-small{
-    color:#555;
 }
 </style>
 </head>
 
 <body>
 
-<header>📂 Sistema de Registro de Comprovantes</header>
+<header>📂 Comprovantes da Família</header>
 
 <div class="container">
 
-    <input type="text" id="novaCategoria" placeholder="Nova categoria">
-    <button class="btn-primario" onclick="criarCategoria()">Criar</button>
+<!-- LOGIN -->
+<div id="loginDiv">
+    <h3>Login</h3>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="senha" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <button onclick="registrar()">Criar Conta</button>
+</div>
 
-    <div id="categorias"></div>
+<!-- SISTEMA -->
+<div id="sistema" class="hidden">
+
+    <button onclick="logout()">Sair</button>
+
+    <h3>Novo Comprovante</h3>
+    <input type="text" id="categoria" placeholder="Categoria">
+    <input type="number" id="valor" placeholder="Valor">
+    <button onclick="adicionarComprovante()">Adicionar</button>
+
+    <h3>Meus Comprovantes</h3>
+    <div id="lista"></div>
 
 </div>
 
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
 <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCSf-sCQI3Ez16zjfdhj3OV3t7mGe6gDEY",
+  authDomain: "comprovantes-familia-43247.firebaseapp.com",
+  projectId: "comprovantes-familia-43247",
+  storageBucket: "comprovantes-familia-43247.firebasestorage.app",
+  messagingSenderId: "3476121387",
+  appId: "1:3476121387:web:9b10f843e9e87d9f9a476e"
+};
 
-let dados = JSON.parse(localStorage.getItem("comprovantes")) || {};
+firebase.initializeApp(firebaseConfig);
 
-function salvar(){
-    localStorage.setItem("comprovantes", JSON.stringify(dados));
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+function registrar(){
+    const email = document.getElementById("email").value;
+    const senha = document.getElementById("senha").value;
+
+    auth.createUserWithEmailAndPassword(email, senha)
+    .catch(error => alert(error.message));
 }
 
-function criarCategoria(){
-    const nome = document.getElementById("novaCategoria").value.trim();
-    if(!nome) return;
+function login(){
+    const email = document.getElementById("email").value;
+    const senha = document.getElementById("senha").value;
 
-    if(!dados[nome]){
-        dados[nome] = {};
-        salvar();
-        render();
+    auth.signInWithEmailAndPassword(email, senha)
+    .catch(error => alert(error.message));
+}
+
+function logout(){
+    auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+    if(user){
+        document.getElementById("loginDiv").classList.add("hidden");
+        document.getElementById("sistema").classList.remove("hidden");
+        carregarComprovantes(user.uid);
+    }else{
+        document.getElementById("loginDiv").classList.remove("hidden");
+        document.getElementById("sistema").classList.add("hidden");
     }
+});
 
-    document.getElementById("novaCategoria").value="";
-}
+function adicionarComprovante(){
+    const user = auth.currentUser;
+    const categoria = document.getElementById("categoria").value;
+    const valor = document.getElementById("valor").value;
 
-function adicionarComprovante(categoria){
+    if(!categoria || !valor) return alert("Preencha tudo");
 
     const input = document.createElement("input");
     input.type="file";
     input.accept="image/*";
 
-    input.onchange=function(){
-        const file=input.files[0];
-        const reader=new FileReader();
+    input.onchange = function(){
+        const file = input.files[0];
+        const reader = new FileReader();
 
-        reader.onload=function(e){
+        reader.onload = function(e){
 
-            const agora=new Date();
-            const mes=agora.toLocaleString('pt-BR',{month:'long',year:'numeric'});
-            const dataHora=agora.toLocaleString();
-
-            if(!dados[categoria][mes]){
-                dados[categoria][mes]=[];
-            }
-
-            dados[categoria][mes].push({
-                imagem:e.target.result,
-                data:dataHora
+            db.collection("comprovantes").add({
+                uid: user.uid,
+                categoria: categoria,
+                valor: parseFloat(valor),
+                imagem: e.target.result,
+                data: new Date()
             });
 
-            salvar();
-            render();
         }
 
         reader.readAsDataURL(file);
@@ -178,71 +168,44 @@ function adicionarComprovante(categoria){
     input.click();
 }
 
-function excluirComprovante(categoria, mes, index){
-    dados[categoria][mes].splice(index,1);
-    salvar();
-    render();
+function carregarComprovantes(uid){
+
+    db.collection("comprovantes")
+    .where("uid","==",uid)
+    .orderBy("data","desc")
+    .onSnapshot(snapshot => {
+
+        const lista = document.getElementById("lista");
+        lista.innerHTML = "";
+
+        let total = 0;
+
+        snapshot.forEach(doc => {
+
+            const item = doc.data();
+            total += item.valor;
+
+            const div = document.createElement("div");
+            div.className="card";
+
+            div.innerHTML=`
+                <h4>${item.categoria}</h4>
+                <p>R$ ${item.valor.toFixed(2)}</p>
+                <img src="${item.imagem}">
+                <p>${item.data.toDate().toLocaleString()}</p>
+            `;
+
+            lista.appendChild(div);
+        });
+
+        const totalDiv = document.createElement("div");
+        totalDiv.className="card";
+        totalDiv.innerHTML = "<h3>Total: R$ " + total.toFixed(2) + "</h3>";
+
+        lista.prepend(totalDiv);
+
+    });
 }
-
-function baixarImagem(base64, nomeArquivo){
-    const link=document.createElement("a");
-    link.href=base64;
-    link.download=nomeArquivo;
-    link.click();
-}
-
-function render(){
-
-    const container=document.getElementById("categorias");
-    container.innerHTML="";
-
-    for(const categoria in dados){
-
-        const divCategoria=document.createElement("div");
-        divCategoria.className="categoria";
-
-        divCategoria.innerHTML=`
-            <h2>${categoria}</h2>
-            <button class="btn-primario" onclick="adicionarComprovante('${categoria}')">
-            + Adicionar Comprovante
-            </button>
-        `;
-
-        for(const mes in dados[categoria]){
-
-            const divMes=document.createElement("div");
-            divMes.className="mes";
-            divMes.innerHTML=`<h3>📅 ${mes}</h3>`;
-
-            dados[categoria][mes].forEach((item,index)=>{
-
-                const card=document.createElement("div");
-                card.className="card";
-
-                card.innerHTML=`
-                    <img src="${item.imagem}">
-                    <small>Enviado em: ${item.data}</small><br>
-                    <button class="btn-download"
-                    onclick="baixarImagem('${item.imagem}','comprovante_${index}.png')">
-                    ⬇ Baixar
-                    </button>
-                    <button class="btn-excluir"
-                    onclick="excluirComprovante('${categoria}','${mes}',${index})">
-                    🗑 Excluir
-                    </button>
-                `;
-
-                divMes.appendChild(card);
-            });
-
-            divCategoria.appendChild(divMes);
-        }
-
-        container.appendChild(divCategoria);
-    }
-}
-
-render();
 
 </script>
 
