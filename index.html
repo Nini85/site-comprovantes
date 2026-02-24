@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Comprovantes</title>
+
+<style>
+:root{
+    --cor-primaria:#2563eb;
+    --cor-secundaria:#1e40af;
+    --cor-fundo:#f1f5f9;
+    --cor-card:#ffffff;
+}
+
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background:var(--cor-fundo);
+    color:#333;
+}
+
+header{
+    background:var(--cor-primaria);
+    color:white;
+    padding:20px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.container{
+    padding:20px;
+    max-width:1000px;
+    margin:auto;
+}
+
+input{
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    width:250px;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.btn-primario{
+    background:var(--cor-primaria);
+    color:white;
+}
+
+.btn-primario:hover{
+    background:var(--cor-secundaria);
+}
+
+.btn-download{
+    background:#16a34a;
+    color:white;
+    margin-top:5px;
+}
+
+.btn-excluir{
+    background:#dc2626;
+    color:white;
+    margin-top:5px;
+}
+
+.categoria{
+    margin-top:30px;
+    padding:20px;
+    background:var(--cor-card);
+    border-radius:12px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+}
+
+.mes{
+    margin-top:20px;
+}
+
+.card{
+    margin-top:10px;
+    padding:15px;
+    border-radius:10px;
+    background:#f8fafc;
+    box-shadow:0 2px 5px rgba(0,0,0,0.05);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:scale(1.02);
+}
+
+img{
+    max-width:200px;
+    border-radius:8px;
+    display:block;
+    margin-bottom:8px;
+}
+small{
+    color:#555;
+}
+</style>
+</head>
+
+<body>
+
+<header>📂 Sistema de Registro de Comprovantes</header>
+
+<div class="container">
+
+    <input type="text" id="novaCategoria" placeholder="Nova categoria">
+    <button class="btn-primario" onclick="criarCategoria()">Criar</button>
+
+    <div id="categorias"></div>
+
+</div>
+
+<script>
+
+let dados = JSON.parse(localStorage.getItem("comprovantes")) || {};
+
+function salvar(){
+    localStorage.setItem("comprovantes", JSON.stringify(dados));
+}
+
+function criarCategoria(){
+    const nome = document.getElementById("novaCategoria").value.trim();
+    if(!nome) return;
+
+    if(!dados[nome]){
+        dados[nome] = {};
+        salvar();
+        render();
+    }
+
+    document.getElementById("novaCategoria").value="";
+}
+
+function adicionarComprovante(categoria){
+
+    const input = document.createElement("input");
+    input.type="file";
+    input.accept="image/*";
+
+    input.onchange=function(){
+        const file=input.files[0];
+        const reader=new FileReader();
+
+        reader.onload=function(e){
+
+            const agora=new Date();
+            const mes=agora.toLocaleString('pt-BR',{month:'long',year:'numeric'});
+            const dataHora=agora.toLocaleString();
+
+            if(!dados[categoria][mes]){
+                dados[categoria][mes]=[];
+            }
+
+            dados[categoria][mes].push({
+                imagem:e.target.result,
+                data:dataHora
+            });
+
+            salvar();
+            render();
+        }
+
+        reader.readAsDataURL(file);
+    }
+
+    input.click();
+}
+
+function excluirComprovante(categoria, mes, index){
+    dados[categoria][mes].splice(index,1);
+    salvar();
+    render();
+}
+
+function baixarImagem(base64, nomeArquivo){
+    const link=document.createElement("a");
+    link.href=base64;
+    link.download=nomeArquivo;
+    link.click();
+}
+
+function render(){
+
+    const container=document.getElementById("categorias");
+    container.innerHTML="";
+
+    for(const categoria in dados){
+
+        const divCategoria=document.createElement("div");
+        divCategoria.className="categoria";
+
+        divCategoria.innerHTML=`
+            <h2>${categoria}</h2>
+            <button class="btn-primario" onclick="adicionarComprovante('${categoria}')">
+            + Adicionar Comprovante
+            </button>
+        `;
+
+        for(const mes in dados[categoria]){
+
+            const divMes=document.createElement("div");
+            divMes.className="mes";
+            divMes.innerHTML=`<h3>📅 ${mes}</h3>`;
+
+            dados[categoria][mes].forEach((item,index)=>{
+
+                const card=document.createElement("div");
+                card.className="card";
+
+                card.innerHTML=`
+                    <img src="${item.imagem}">
+                    <small>Enviado em: ${item.data}</small><br>
+                    <button class="btn-download"
+                    onclick="baixarImagem('${item.imagem}','comprovante_${index}.png')">
+                    ⬇ Baixar
+                    </button>
+                    <button class="btn-excluir"
+                    onclick="excluirComprovante('${categoria}','${mes}',${index})">
+                    🗑 Excluir
+                    </button>
+                `;
+
+                divMes.appendChild(card);
+            });
+
+            divCategoria.appendChild(divMes);
+        }
+
+        container.appendChild(divCategoria);
+    }
+}
+
+render();
+
+</script>
+
+</body>
+</html>
